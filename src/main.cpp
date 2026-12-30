@@ -1,79 +1,4 @@
-import os
-import zipfile
-
-# Create directory structure for PersonalExpenseSystem
-base_dir = "PersonalExpenseSystem"
-os.makedirs(f"{base_dir}/src", exist_ok=True)
-os.makedirs(f"{base_dir}/sql", exist_ok=True)
-os.makedirs(f"{base_dir}/demo", exist_ok=True)
-
-sql_code = """-- Attiva il controllo delle chiavi esterne in SQLite
-PRAGMA foreign_keys = ON;
-
--- 1. Tabella categorie
-CREATE TABLE IF NOT EXISTS categorie (
-    id   INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT    NOT NULL UNIQUE CHECK (length(trim(nome)) > 0)
-);
-
--- 2. Tabella spese
-CREATE TABLE IF NOT EXISTS spese (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    data         TEXT    NOT NULL,
-    importo      REAL    NOT NULL CHECK (importo > 0),
-    categoria_id INTEGER NOT NULL,
-    descrizione  TEXT,
-    FOREIGN KEY (categoria_id) REFERENCES categorie(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
-);
-
--- 3. Tabella budget
-CREATE TABLE IF NOT EXISTS budget (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    mese           TEXT    NOT NULL CHECK (length(mese) = 7),
-    categoria_id   INTEGER NOT NULL,
-    importo_limite REAL    NOT NULL CHECK (importo_limite > 0),
-    UNIQUE (mese, categoria_id),
-    FOREIGN KEY (categoria_id) REFERENCES categorie(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
-);
-
--- Dati di esempio: categorie
-INSERT OR IGNORE INTO categorie (nome) VALUES ('Alimentari');
-INSERT OR IGNORE INTO categorie (nome) VALUES ('Trasporti');
-INSERT OR IGNORE INTO categorie (nome) VALUES ('Casa');
-INSERT OR IGNORE INTO categorie (nome) VALUES ('Svago');
-
--- Dati di esempio: budget mensili (YYYY-MM)
-INSERT OR REPLACE INTO budget (mese, categoria_id, importo_limite)
-VALUES ('2025-01', (SELECT id FROM categorie WHERE nome = 'Alimentari'), 300.00);
-
-INSERT OR REPLACE INTO budget (mese, categoria_id, importo_limite)
-VALUES ('2025-01', (SELECT id FROM categorie WHERE nome = 'Trasporti'), 150.00);
-
-INSERT OR REPLACE INTO budget (mese, categoria_id, importo_limite)
-VALUES ('2025-01', (SELECT id FROM categorie WHERE nome = 'Svago'), 100.00);
-
--- Dati di esempio: spese (YYYY-MM-DD)
-INSERT INTO spese (data, importo, categoria_id, descrizione)
-VALUES ('2025-01-05', 85.40, (SELECT id FROM categorie WHERE nome = 'Alimentari'), 'Spesa settimanale');
-
-INSERT INTO spese (data, importo, categoria_id, descrizione)
-VALUES ('2025-01-12', 120.00, (SELECT id FROM categorie WHERE nome = 'Trasporti'), 'Abbonamento e carburante');
-
-INSERT INTO spese (data, importo, categoria_id, descrizione)
-VALUES ('2025-01-15', 25.00, (SELECT id FROM categorie WHERE nome = 'Alimentari'), 'Pranzo');
-
-INSERT INTO spese (data, importo, categoria_id, descrizione)
-VALUES ('2025-01-20', 210.10, (SELECT id FROM categorie WHERE nome = 'Alimentari'), 'Spesa mensile');
-
-INSERT INTO spese (data, importo, categoria_id, descrizione)
-VALUES ('2025-01-22', 45.00, (SELECT id FROM categorie WHERE nome = 'Svago'), 'Cinema e cena');
-"""
-
-cpp_code = """#include <iostream>
+#include <iostream>
 #include <string>
 #include <iomanip>
 #include <limits>
@@ -86,7 +11,7 @@ const string DB_NAME = "spese.db";
 // Pulisce il buffer di cin in caso di input non numerico
 void pulisciInput() {
     cin.clear();
-    cin.ignore(numeric_limits<streamsize>::max(), '\\n');
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 
 // Crea le tabelle se non esistono e attiva le chiavi esterne
@@ -144,7 +69,7 @@ int trovaIdCategoria(sqlite3* db, const string& nome) {
 // MODULO 1: Gestione Categorie
 void gestioneCategorie(sqlite3* db) {
     string nome;
-    cout << "\\n--- Gestione Categorie ---" << endl;
+    cout << "\n--- Gestione Categorie ---" << endl;
     cout << "Inserisci il nome della nuova categoria: ";
     pulisciInput();
     getline(cin, nome);
@@ -177,7 +102,7 @@ void inserisciSpesa(sqlite3* db) {
     string data, categoria, descrizione;
     double importo;
 
-    cout << "\\n--- Inserisci Spesa ---" << endl;
+    cout << "\n--- Inserisci Spesa ---" << endl;
     pulisciInput();
     cout << "Data (YYYY-MM-DD): ";
     getline(cin, data);
@@ -231,7 +156,7 @@ void definisciBudget(sqlite3* db) {
     string mese, categoria;
     double importoBudget;
 
-    cout << "\\n--- Definisci Budget Mensile ---" << endl;
+    cout << "\n--- Definisci Budget Mensile ---" << endl;
     pulisciInput();
     cout << "Mese (YYYY-MM): ";
     getline(cin, mese);
@@ -286,7 +211,7 @@ void reportTotalePerCategoria(sqlite3* db) {
         "GROUP BY c.id, c.nome "
         "ORDER BY totale DESC;";
 
-    cout << "\\n--- Totale Spese per Categoria ---" << endl;
+    cout << "\n--- Totale Spese per Categoria ---" << endl;
     cout << left << setw(22) << "Categoria" << right << setw(12) << "Totale Speso" << endl;
     cout << string(34, '-') << endl;
 
@@ -313,7 +238,7 @@ void reportSpeseVsBudget(sqlite3* db) {
         "GROUP BY b.mese, c.id, c.nome, b.importo_limite "
         "ORDER BY b.mese DESC, c.nome ASC;";
 
-    cout << "\\n--- Spese Mensili vs Budget ---" << endl;
+    cout << "\n--- Spese Mensili vs Budget ---" << endl;
     if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) {
         bool trovato = false;
         while (sqlite3_step(stmt) == SQLITE_ROW) {
@@ -351,7 +276,7 @@ void reportElencoSpese(sqlite3* db) {
         "JOIN categorie c ON s.categoria_id = c.id "
         "ORDER BY s.data ASC, s.id ASC;";
 
-    cout << "\\n--- Elenco Completo delle Spese ---" << endl;
+    cout << "\n--- Elenco Completo delle Spese ---" << endl;
     cout << left << setw(12) << "Data"
          << setw(16) << "Categoria"
          << right << setw(10) << "Importo"
@@ -378,7 +303,7 @@ void reportElencoSpese(sqlite3* db) {
 void visualizzaReport(sqlite3* db) {
     int scelta = 0;
     do {
-        cout << "\\n--- MENU REPORT ---" << endl;
+        cout << "\n--- MENU REPORT ---" << endl;
         cout << "1. Totale spese per categoria" << endl;
         cout << "2. Spese mensili vs budget" << endl;
         cout << "3. Elenco completo delle spese ordinate per data" << endl;
@@ -426,7 +351,7 @@ int main() {
 
     int scelta = 0;
     do {
-        cout << "\\nSISTEMA SPESE PERSONALI" << endl;
+        cout << "\nSISTEMA SPESE PERSONALI" << endl;
         cout << "1. Gestione Categorie" << endl;
         cout << "2. Inserisci Spesa" << endl;
         cout << "3. Definisci Budget Mensile" << endl;
@@ -463,16 +388,3 @@ int main() {
     sqlite3_close(db);
     return 0;
 }
-"""
-
-readme_code = """# PersonalExpenseSystem
-
-Sistema da console in C++ per la gestione delle spese personali e del budget mensile,
-con persistenza su database relazionale SQLite.
-
-## Requisiti
-- Compilatore C++ con supporto C++17 (es. `g++` o `clang++`)
-- Libreria di sviluppo SQLite3 (`libsqlite3-dev` su Linux/Ubuntu o `sqlite3` via Homebrew su macOS)
-- Strumento `sqlite3` da riga di comando (opzionale, per caricare i dati di esempio)
-
-## Struttura del repository
